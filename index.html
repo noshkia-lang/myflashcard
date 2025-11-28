@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+
+<head>
+    <meta charset="UTF-8" />
+    <title>فلش‌کارت من</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#8ec5ff">
+
+    <style>
+        body {
+            font-family: sans-serif;
+            direction: rtl;
+            background: #e8f3ff;
+            margin: 0;
+            padding: 0;
+        }
+
+        /* ===== Drawer Menu ===== */
+        #drawer {
+            width: 240px;
+            background: white;
+            position: fixed;
+            left: -260px;
+            right: auto;
+            top: 0;
+            height: 100vh;
+            padding: 20px;
+            box-shadow: 3px 0 10px rgba(0, 0, 0, 0.2);
+            transition: .3s;
+            z-index: 1000;
+        }
+
+        #drawer button {
+            width: 100%;
+            margin: 5px 0;
+            padding: 12px;
+            background: #8ec5ff;
+            color: white;
+            border: 0;
+            border-radius: 8px;
+            font-size: 16px;
+        }
+
+        #menuBtn {
+            position: fixed;
+            top: 15px;
+            left: 15px;
+            right: auto;
+            background: #8ec5ff;
+            padding: 10px 14px;
+            border-radius: 8px;
+            border: 0;
+            z-index: 2000;
+            color: white;
+            font-size: 20px;
+        }
+
+        /* ===== Pages ===== */
+        .page {
+            padding: 20px;
+            display: none;
+            max-width: 650px;
+            margin: auto;
+        }
+
+        .active {
+            display: block;
+        }
+
+        h1,
+        h2,
+        h3 {
+            color: #003b7f;
+        }
+
+        button {
+            padding: 10px 16px;
+            border-radius: 8px;
+            border: 0;
+            background: #8ec5ff;
+            color: white;
+            margin-top: 10px;
+            font-size: 16px;
+        }
+
+        textarea,
+        input {
+            width: 100%;
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid #bbb;
+            margin-top: 8px;
+            font-size: 16px;
+            box-sizing: border-box;
+        }
+
+        textarea {
+            direction: ltr;
+            text-align: left;
+            height: 140px;
+        }
+
+        /* ===== Cards ===== */
+        .card {
+            background: #dff0ff;
+            padding: 14px;
+            border-radius: 12px;
+            margin: 10px 0;
+        }
+
+        .cardTextQ {
+            font-size: 20px;
+            font-weight: bold;
+            white-space: pre-wrap;
+            direction: ltr;
+            text-align: left;
+        }
+
+        .cardTextA {
+            font-size: 18px;
+            margin-top: 6px;
+            white-space: pre-wrap;
+            direction: ltr;
+            text-align: left;
+        }
+
+        .card small {
+            color: #444;
+            display: block;
+            margin-top: 6px;
+        }
+
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+
+<body>
+
+    <button id="menuBtn">≡</button>
+
+    <!-- Drawer -->
+    <div id="drawer">
+        <button onclick="go('pageDeckSelect')">دِک‌ها</button>
+        <button onclick="go('pageDeckView')">مرور دِک</button>
+        <button onclick="go('pageQuick')">مرور سریع</button>
+        <button onclick="go('pageToday')">مرور امروز</button>
+        <button onclick="exportData()">اکسپورت</button>
+        <button onclick="document.getElementById('importFile').click()">ایمپورت</button>
+    </div>
+
+    <input type="file" id="importFile" class="hidden" accept="application/json" />
+
+    <!-- Page: Deck select -->
+    <div id="pageDeckSelect" class="page active">
+        <h2>دِک‌ها</h2>
+
+        <input id="newDeckName" placeholder="نام دِک جدید..." />
+        <button onclick="createDeck()">ایجاد دِک</button>
+
+        <h3>لیست دِک‌ها</h3>
+        <div id="deckList"></div>
+    </div>
+
+    <!-- Page: Deck View -->
+    <div id="pageDeckView" class="page">
+        <h2 id="deckViewTitle">مرور دِک</h2>
+        <button onclick="go('pageAddCard')">افزودن کارت</button>
+        <button onclick="startStudy()">شروع مرور</button>
+
+        <h3>کارت‌ها</h3>
+        <div id="cardsList"></div>
+    </div>
+
+    <!-- Page: Add Card -->
+    <div id="pageAddCard" class="page">
+        <h2>افزودن کارت</h2>
+        <textarea id="cardQ" placeholder="Question..."></textarea>
+        <textarea id="cardA" placeholder="Answer..."></textarea>
+        <button onclick="addCard()">افزودن</button>
+    </div>
+
+    <!-- Page: Edit Card -->
+    <div id="pageEditCard" class="page">
+        <h2>ویرایش کارت</h2>
+        <textarea id="editQ"></textarea>
+        <textarea id="editA"></textarea>
+        <button onclick="saveEditCard()">ذخیره</button>
+    </div>
+
+    <!-- Page: Quick Review -->
+    <div id="pageQuick" class="page">
+        <h2>مرور سریع</h2>
+        <div id="quickArea"></div>
+
+        <button onclick="quickPrev()">قبلی</button>
+        <button onclick="quickNext()">بعدی</button>
+    </div>
+
+    <!-- Page: Today -->
+    <div id="pageToday" class="page">
+        <h2>مرور امروز</h2>
+        <div id="todayArea"></div>
+    </div>
+
+    <!-- Page: Study -->
+    <div id="pageStudy" class="page">
+        <h2>مرور</h2>
+
+        <div class="card">
+            <div id="studyQ" class="cardTextQ"></div>
+            <div id="studyA" class="cardTextA hidden"></div>
+        </div>
+
+        <button id="showAnsBtn" onclick="showAns()">نمایش پاسخ</button>
+
+        <div id="rateBtns" class="hidden">
+            <button onclick="rate(1)">سخت</button>
+            <button onclick="rate(3)">متوسط</button>
+            <button onclick="rate(5)">آسان</button>
+        </div>
+    </div>
+
+    <script>
+        /* ========= DATA ========= */
+        let data = JSON.parse(localStorage.getItem("flashDataV1") || `{"decks":[]}`);
+        let selectedDeck = null;
+        let studyQueue = [];
+        let retryQueue = [];
+        let current = null;
+        let quickIndex = 0;
+        let editingCard = null;
+
+        function save() {
+            localStorage.setItem("flashDataV1", JSON.stringify(data));
+        }
+
+        /* ========= Navigation ========= */
+        function go(id) {
+            document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+            document.getElementById(id).classList.add("active");
+            closeDrawer();
+
+            if (id === "pageDeckSelect") renderDecks();
+            if (id === "pageDeckView") renderDeckCards();
+            if (id === "pageQuick") loadQuick();
+            if (id === "pageToday") loadToday();
+        }
+
+        /* ========= Drawer ========= */
+        document.getElementById("menuBtn").onclick = () => {
+            drawer.style.left = "0";
+        };
+
+        function closeDrawer() {
+            drawer.style.left = "-260px";
+        }
+
+        /* ========= Decks ========= */
+        function createDeck() {
+            const name = newDeckName.value.trim();
+            if (!name) return;
+
+            data.decks.push({ id: Date.now(), name, cards: [] });
+            save();
+            newDeckName.value = "";
+            renderDecks();
+        }
+
+        function renderDecks() {
+            deckList.innerHTML = "";
+            data.decks.forEach(deck => {
+                const d = document.createElement("div");
+                d.className = "card";
+                d.innerHTML = `
+                    <div class="cardTextQ">${deck.name}</div>
+                    <button onclick="openDeck(${deck.id})">باز کردن</button>
+                    <button onclick="editDeck(${deck.id})">ویرایش</button>
+                    <button onclick="deleteDeck(${deck.id})">حذف</button>
+                `;
+                deckList.appendChild(d);
+            });
+        }
+
+        function openDeck(id) {
+            selectedDeck = data.decks.find(d => d.id === id);
+            go("pageDeckView");
+        }
+
+        function editDeck(id) {
+            const deck = data.decks.find(d => d.id === id);
+            const newName = prompt("نام جدید:", deck.name);
+            if (newName) {
+                deck.name = newName;
+                save();
+                renderDecks();
+            }
+        }
+
+        function deleteDeck(id) {
+            if (!confirm("حذف شود؟")) return;
+            data.decks = data.decks.filter(d => d.id !== id);
+            save();
+            renderDecks();
+        }
+
+        /* ========= Cards ========= */
+        function renderDeckCards() {
+            if (!selectedDeck) return;
+
+            deckViewTitle.textContent = "دِک: " + selectedDeck.name;
+
+            cardsList.innerHTML = "";
+            selectedDeck.cards.forEach(c => {
+                const div = document.createElement("div");
+                div.className = "card";
+                div.innerHTML = `
+                    <div class="cardTextQ">${c.q}</div>
+                    <div class="cardTextA">${c.a}</div>
+
+                    <small>
+                        EF: ${c.ef} — تکرار: ${c.rep} — فاصله: ${c.interval} روز — موعد: ${new Date(c.due).toLocaleDateString()}
+                    </small>
+
+                    <button onclick="editCard(${c.id})">ویرایش</button>
+                    <button onclick="deleteCard(${c.id})">حذف</button>
+                `;
+                cardsList.appendChild(div);
+            });
+        }
+
+        function addCard() {
+            const q = cardQ.value.trim();
+            const a = cardA.value.trim();
+            if (!q || !a) return alert("پر کن!");
+
+            selectedDeck.cards.push({
+                id: Date.now(),
+                q, a,
+                ef: 2.5,
+                interval: 1,
+                rep: 0,
+                due: Date.now()
+            });
+
+            cardQ.value = "";
+            cardA.value = "";
+            save();
+            go("pageDeckView");
+        }
+
+        function editCard(id) {
+            editingCard = selectedDeck.cards.find(x => x.id === id);
+            editQ.value = editingCard.q;
+            editA.value = editingCard.a;
+            go("pageEditCard");
+        }
+
+        function saveEditCard() {
+            editingCard.q = editQ.value.trim();
+            editingCard.a = editA.value.trim();
+            save();
+            go("pageDeckView");
+        }
+
+        function deleteCard(id) {
+            if (!confirm("حذف کارت؟")) return;
+            selectedDeck.cards = selectedDeck.cards.filter(c => c.id !== id);
+            save();
+            renderDeckCards();
+        }
+
+        /* ========= Study ========= */
+        function startStudy() {
+            studyQueue = selectedDeck.cards.filter(c => c.due <= Date.now());
+            retryQueue = [];
+            if (studyQueue.length === 0) {
+                alert("کارت آماده مرور نیست.");
+                return;
+            }
+            go("pageStudy");
+            nextCard();
+        }
+
+        function showAns() {
+            studyA.classList.remove("hidden");
+            rateBtns.classList.remove("hidden");
+            showAnsBtn.classList.add("hidden");
+        }
+
+        function nextCard() {
+            if (studyQueue.length === 0) {
+                if (retryQueue.length > 0) {
+                    studyQueue = retryQueue;
+                    retryQueue = [];
+                    alert("تکرار کارت‌های سخت");
+                } else {
+                    alert("تمام!");
+                    go("pageDeckView");
+                    return;
+                }
+            }
+
+            current = studyQueue.shift();
+            studyQ.textContent = current.q;
+            studyA.textContent = current.a;
+
+            studyA.classList.add("hidden");
+            rateBtns.classList.add("hidden");
+            showAnsBtn.classList.remove("hidden");
+        }
+
+        function rate(v) {
+            if (v < 4) retryQueue.push(current);
+
+            let c = selectedDeck.cards.find(x => x.id === current.id);
+            c.due = Date.now() + (c.interval * 24 * 3600 * 1000);
+
+            save();
+            nextCard();
+        }
+
+        /* ========= Quick Review ========= */
+        function loadQuick() {
+            if (!selectedDeck) return;
+
+            quickIndex = 0;
+            quickArea.innerHTML = `
+                <div class="card">
+                    <div id="quickQ" class="cardTextQ"></div>
+                    <div id="quickA" class="cardTextA hidden"></div>
+                </div>
+                <button onclick="toggleQuickA()">نمایش پاسخ</button>
+            `;
+            showQuick();
+        }
+
+        function showQuick() {
+            const c = selectedDeck.cards[quickIndex];
+            quickQ.textContent = c.q;
+            quickA.textContent = c.a;
+            quickA.classList.add("hidden");
+        }
+
+        function quickNext() {
+            quickIndex = (quickIndex + 1) % selectedDeck.cards.length;
+            showQuick();
+        }
+
+        function quickPrev() {
+            quickIndex = (quickIndex - 1 + selectedDeck.cards.length) % selectedDeck.cards.length;
+            showQuick();
+        }
+
+        function toggleQuickA() {
+            quickA.classList.toggle("hidden");
+        }
+
+        /* ========= Today Review ========= */
+        function loadToday() {
+            todayArea.innerHTML = "";
+
+            data.decks.forEach(deck => {
+                const due = deck.cards.filter(c => c.due <= Date.now());
+                if (due.length === 0) return;
+
+                const block = document.createElement("div");
+                block.className = "card";
+
+                block.innerHTML = `<h3>${deck.name}</h3>`;
+
+                due.forEach(c => {
+                    const div = document.createElement("div");
+                    div.className = "card";
+                    div.innerHTML = `
+                        <div class="cardTextQ">${c.q}</div>
+                        <small>EF: ${c.ef} — تکرار: ${c.rep} — فاصله: ${c.interval} روز</small>
+                        <button onclick="singleStudy(${deck.id}, ${c.id})">مرور</button>
+                    `;
+                    block.appendChild(div);
+                });
+
+                todayArea.appendChild(block);
+            });
+        }
+
+        function singleStudy(deckId, cardId) {
+            selectedDeck = data.decks.find(d => d.id === deckId);
+            current = selectedDeck.cards.find(c => c.id === cardId);
+
+            studyQueue = [current];
+            retryQueue = [];
+            go("pageStudy");
+            nextCard();
+        }
+
+        /* ========= Export / Import ========= */
+        function exportData() {
+            const now = new Date();
+            const stamp = now.toISOString().replace(/:/g, "-").slice(0, 19);
+
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+            const a = document.createElement("a");
+            a.href = URL.createObjectURL(blob);
+            a.download = `flashcards_${stamp}.json`;
+            a.click();
+        }
+
+        importFile.onchange = e => {
+            const file = e.target.files[0];
+            const r = new FileReader();
+            r.onload = ev => {
+                try {
+                    const imported = JSON.parse(ev.target.result);
+                    if (imported.decks) {
+                        data = imported;
+                        save();
+                        alert("ایمپورت شد!");
+                        renderDecks();
+                    }
+                } catch {
+                    alert("فایل نامعتبر.");
+                }
+            };
+            r.readAsText(file);
+        };
+
+        renderDecks();
+    </script>
+
+</body>
+
+</html>
